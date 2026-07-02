@@ -1,0 +1,5 @@
+-r requirements.txt
+# Gate test suite.
+pytest==9.1.1
+# Deterministic secret scan run by the local pre-commit gate before every push.
+detect-secrets==1.5.0

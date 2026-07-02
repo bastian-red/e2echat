@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+# Local-only docs (never published).
+docs/
+# Client identity keys and any local state: never commit private keys.
+*.key
+.e2echat/
+# Eval reports.
+evals/reports/
