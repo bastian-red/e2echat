@@ -1,4 +1,4 @@
 # e2echat runtime dependencies (versions pinned from the local install).
 # X25519 ECDH, Ed25519 signatures, HKDF-SHA256, and AES-256-GCM AEAD.
 # Everything else (asyncio networking, argparse, JSON) is the standard library.
-cryptography==49.0.0
+cryptography==51.0.1
