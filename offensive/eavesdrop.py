@@ -35,7 +35,7 @@ async def _run() -> dict:
         bob = make_client(relay, "bob", "lab")
         await alice.connect()
         await bob.connect()
-        await relay.pump_until(lambda: alice.sessions and bob.sessions, alice, bob)
+        await relay.pump_until(lambda: bool(alice.sessions and bob.sessions), alice, bob)
 
         for secret in SECRETS:
             await alice.say(secret)
@@ -57,10 +57,8 @@ def analyze(result: dict) -> dict:
     metadata = {
         "frames_observed": len(seen),
         "types": sorted({s["message"]["type"] for s in seen}),
-        "names": sorted({s["message"].get("name") for s in seen
-                         if s["message"].get("name")}),
-        "rooms": sorted({s["message"].get("room") for s in seen
-                         if s["message"].get("room")}),
+        "names": sorted({s["message"].get("name") for s in seen if s["message"].get("name")}),
+        "rooms": sorted({s["message"].get("room") for s in seen if s["message"].get("room")}),
         "msg_frames": sum(1 for s in seen if s["message"]["type"] == "msg"),
     }
     return {"plaintext_leaked": leaked, "metadata_visible": metadata}

@@ -61,8 +61,7 @@ class Relay:
 
     # -- lifecycle ----------------------------------------------------------
 
-    async def handle(self, reader: asyncio.StreamReader,
-                     writer: asyncio.StreamWriter) -> None:
+    async def handle(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         """Serve one client connection until it disconnects."""
         conn = _Conn(writer)
         peer = writer.get_extra_info("peername")
@@ -138,8 +137,10 @@ class Relay:
         if not isinstance(room, str) or not room:
             await self._send(conn, envelope.error("join needs a room"))
             return
+        me_fp = conn.fingerprint
+        assert me_fp is not None  # _dispatch only routes authenticated connections here
         members = self._rooms.setdefault(room, set())
-        members.add(conn.fingerprint)
+        members.add(me_fp)
         conn.rooms.add(room)
 
         # Tell the joiner the current membership so it can start handshakes.
@@ -147,9 +148,8 @@ class Relay:
         await self._send(conn, envelope.presence(room, "sync", roster))
 
         # Tell everyone else this peer joined.
-        me = [self._member(conn.fingerprint)]
-        await self._broadcast(room, envelope.presence(room, "join", me),
-                              exclude=conn.fingerprint)
+        me = [self._member(me_fp)]
+        await self._broadcast(room, envelope.presence(room, "join", me), exclude=me_fp)
 
     async def _on_route(self, conn: _Conn, message: dict) -> None:
         to_fp = message.get("to_fp")
@@ -174,10 +174,9 @@ class Relay:
 
     def _member(self, fp: str) -> dict:
         c = self._clients[fp]
-        return envelope.member(c.id_pub, c.fingerprint, c.name)
+        return envelope.member(c.id_pub, fp, c.name)  # fp is the key it is stored under
 
-    async def _broadcast(self, room: str, message: dict,
-                         exclude: Optional[str] = None) -> None:
+    async def _broadcast(self, room: str, message: dict, exclude: Optional[str] = None) -> None:
         for fp in list(self._rooms.get(room, ())):
             if fp == exclude:
                 continue
@@ -201,15 +200,18 @@ class Relay:
                 continue
             members.discard(conn.fingerprint)
             await self._broadcast(
-                room, envelope.presence(room, "leave", [
-                    {"fingerprint": conn.fingerprint, "name": conn.name}
-                ]))
+                room,
+                envelope.presence(
+                    room, "leave", [{"fingerprint": conn.fingerprint, "name": conn.name}]
+                ),
+            )
             if not members:
                 self._rooms.pop(room, None)
 
 
-async def serve(host: str = "127.0.0.1", port: int = 8765,
-                observer: Optional[Observer] = None) -> None:
+async def serve(
+    host: str = "127.0.0.1", port: int = 8765, observer: Optional[Observer] = None
+) -> None:
     """Run a relay until cancelled. Binds ``host:port`` and serves forever."""
     relay = Relay(observer=observer)
     server = await asyncio.start_server(relay.handle, host, port)

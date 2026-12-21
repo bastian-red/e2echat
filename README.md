@@ -1,5 +1,7 @@
 # e2echat — End-to-End Encrypted Chat
 
+[![CI](https://github.com/bastian-red/project009--e2echat/actions/workflows/ci.yml/badge.svg)](https://github.com/bastian-red/project009--e2echat/actions/workflows/ci.yml)
+
 A terminal chat where only the sender and receiver can read a message. A relay
 server routes traffic between clients but holds no key and never sees plaintext.
 Key exchange is an authenticated ephemeral **X25519** Diffie-Hellman signed with

@@ -23,8 +23,7 @@ def _cmd_serve(args) -> int:
 def _cmd_chat(args) -> int:
     ident = identity.Identity.load_or_create(args.identity)
     name = args.name or os.environ.get("USER", "anon")
-    client = ChatClient(ident, name=name, room=args.room,
-                        host=args.host, port=args.port)
+    client = ChatClient(ident, name=name, room=args.room, host=args.host, port=args.port)
     try:
         asyncio.run(client.run())
     except KeyboardInterrupt:
@@ -42,8 +41,8 @@ def _cmd_id(args) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
-        prog="chat.py",
-        description="End-to-end encrypted chat: relay that never decrypts + client.")
+        prog="chat.py", description="End-to-end encrypted chat: relay that never decrypts + client."
+    )
     sub = p.add_subparsers(dest="command", required=True)
 
     s = sub.add_parser("serve", help="run the relay server")
@@ -56,8 +55,9 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--room", default="lab", help="room to join (default: lab)")
     c.add_argument("--host", default="127.0.0.1")
     c.add_argument("--port", type=int, default=8765)
-    c.add_argument("--identity", default=default_identity_path(),
-                   help="path to the long-term identity key")
+    c.add_argument(
+        "--identity", default=default_identity_path(), help="path to the long-term identity key"
+    )
     c.set_defaults(func=_cmd_chat)
 
     i = sub.add_parser("id", help="print this machine's identity fingerprint")

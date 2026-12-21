@@ -67,8 +67,7 @@ class DerivedKeys:
 
     __slots__ = ("send_key", "recv_key", "peer_id_pub", "safety_number")
 
-    def __init__(self, send_key: bytes, recv_key: bytes, peer_id_pub: bytes,
-                 safety_number: str):
+    def __init__(self, send_key: bytes, recv_key: bytes, peer_id_pub: bytes, safety_number: str):
         self.send_key = send_key
         self.recv_key = recv_key
         self.peer_id_pub = peer_id_pub
@@ -95,8 +94,7 @@ def transcript(id_pub: bytes, eph_pub: bytes, room: str) -> bytes:
     return b"|".join([_HS_CONTEXT, id_pub, eph_pub, room.encode("utf-8")])
 
 
-def make_offer(ident: _identity.Identity, eph_priv: X25519PrivateKey,
-               room: str) -> dict:
+def make_offer(ident: _identity.Identity, eph_priv: X25519PrivateKey, room: str) -> dict:
     """Build this peer's signed handshake offer.
 
     Returns the three raw-bytes fields the wire envelope carries: the long-term
@@ -109,8 +107,14 @@ def make_offer(ident: _identity.Identity, eph_priv: X25519PrivateKey,
     return {"id_pub": id_pub, "eph_pub": eph_pub, "sig": sig}
 
 
-def derive(ident: _identity.Identity, eph_priv: X25519PrivateKey, room: str,
-           peer_id_pub: bytes, peer_eph_pub: bytes, peer_sig: bytes) -> DerivedKeys:
+def derive(
+    ident: _identity.Identity,
+    eph_priv: X25519PrivateKey,
+    room: str,
+    peer_id_pub: bytes,
+    peer_eph_pub: bytes,
+    peer_sig: bytes,
+) -> DerivedKeys:
     """Verify the peer's offer and derive the two directional session keys.
 
     Raises :class:`HandshakeError` if the peer's signature does not validate its

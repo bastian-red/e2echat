@@ -57,8 +57,7 @@ class Session:
         self._recv_seq = -1  # no message accepted yet; first must be seq 0.
 
     @classmethod
-    def from_handshake(cls, room: str, own_fp: str, peer_fp: str,
-                       keys: DerivedKeys) -> "Session":
+    def from_handshake(cls, room: str, own_fp: str, peer_fp: str, keys: DerivedKeys) -> "Session":
         return cls(room, own_fp, peer_fp, keys)
 
     def encrypt(self, plaintext: bytes) -> tuple[int, bytes]:
@@ -83,9 +82,7 @@ class Session:
         consumes a sequence slot.
         """
         if seq <= self._recv_seq:
-            raise ReplayError(
-                f"stale sequence {seq} (last accepted {self._recv_seq})"
-            )
+            raise ReplayError(f"stale sequence {seq} (last accepted {self._recv_seq})")
         # AAD mirrors the sender: they wrote from=peer, to=us.
         aad = _aad(self.room, self.peer_fp, self.own_fp, seq)
         plaintext = aead.decrypt(self._recv_key, blob, aad)

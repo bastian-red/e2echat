@@ -53,12 +53,10 @@ def attack_a_swap_ephemeral() -> dict:
     eph_bob = generate_ephemeral()
     detected = False
     try:
-        derive(bob, eph_bob, ROOM,
-               tampered["id_pub"], tampered["eph_pub"], tampered["sig"])
+        derive(bob, eph_bob, ROOM, tampered["id_pub"], tampered["eph_pub"], tampered["sig"])
     except HandshakeError:
         detected = True
-    return {"attack": "swap_ephemeral", "detected_by": "signature",
-            "detected": detected}
+    return {"attack": "swap_ephemeral", "detected_by": "signature", "detected": detected}
 
 
 def attack_b_impersonate() -> dict:
@@ -71,9 +69,9 @@ def attack_b_impersonate() -> dict:
     mallory_eph = generate_ephemeral()
     mallory_offer = make_offer(mallory, mallory_eph, ROOM)
     eph_bob = generate_ephemeral()
-    keys_bob = derive(bob, eph_bob, ROOM,
-                      mallory_offer["id_pub"], mallory_offer["eph_pub"],
-                      mallory_offer["sig"])
+    keys_bob = derive(
+        bob, eph_bob, ROOM, mallory_offer["id_pub"], mallory_offer["eph_pub"], mallory_offer["sig"]
+    )
 
     # The safety number Bob would read matches Mallory, not the real Alice.
     real_safety = identity.safety_number(bob.public_bytes, alice.public_bytes)
@@ -105,8 +103,7 @@ def main() -> int:
             print(f"          safety number for Alice  : {r['expected_safety_with_alice']}")
             print("          -> they differ, so the humans catch the impersonation.")
     if report["all_detected"]:
-        print("\nRESULT: PASS - both the signature check and the safety number "
-              "stop the MITM.")
+        print("\nRESULT: PASS - both the signature check and the safety number stop the MITM.")
         return 0
     print("\nRESULT: FAIL - an attack went undetected.")
     return 1

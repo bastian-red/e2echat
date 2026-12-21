@@ -63,9 +63,12 @@ def eval_handshake_agreement(pairs: int) -> dict:
     ok = 0
     for _ in range(pairs):
         _, _, ka, kb = _fresh_pair()
-        if (ka.send_key == kb.recv_key and ka.recv_key == kb.send_key
-                and ka.send_key != ka.recv_key
-                and ka.safety_number == kb.safety_number):
+        if (
+            ka.send_key == kb.recv_key
+            and ka.recv_key == kb.send_key
+            and ka.send_key != ka.recv_key
+            and ka.safety_number == kb.safety_number
+        ):
             ok += 1
     return {
         "name": "handshake_agreement",
@@ -130,7 +133,7 @@ def eval_aead_fuzz(n: int) -> dict:
 
     tamper_checked = 0
     tamper_rejected = 0
-    for i in range(min(n, 50)):
+    for _ in range(min(n, 50)):
         blob = bytearray(aead.encrypt(key, b"secret-payload", b"aad"))
         for j in range(len(blob)):
             m = bytearray(blob)
@@ -162,7 +165,7 @@ def eval_forward_secrecy(samples: int) -> dict:
     prev = set()
     for _ in range(samples):
         ea, eb = generate_ephemeral(), generate_ephemeral()
-        oa, ob = make_offer(a, ea, ROOM), make_offer(b, eb, ROOM)
+        ob = make_offer(b, eb, ROOM)
         ka = derive(a, ea, ROOM, ob["id_pub"], ob["eph_pub"], ob["sig"])
         if ka.send_key not in prev:
             distinct += 1
@@ -215,8 +218,11 @@ def main(argv=None) -> int:
 
     os.makedirs(REPORTS_DIR, exist_ok=True)
     report_path = os.path.join(REPORTS_DIR, "protocol_eval.json")
-    report = {"timestamp": time.time(), "results": results,
-              "passed": all(r["passed"] for r in results)}
+    report = {
+        "timestamp": time.time(),
+        "results": results,
+        "passed": all(r["passed"] for r in results),
+    }
     with open(report_path, "w", encoding="utf-8") as fh:
         json.dump(report, fh, indent=2)
 

@@ -30,9 +30,23 @@ __all__ = [
     "ProtocolError",
     "encode",
     "decode",
-    "REGISTER", "REGISTERED", "JOIN", "PRESENCE", "HS", "MSG", "ERROR",
-    "register", "registered", "join", "presence", "hs", "msg", "error",
-    "hs_offer", "msg_blob", "member",
+    "REGISTER",
+    "REGISTERED",
+    "JOIN",
+    "PRESENCE",
+    "HS",
+    "MSG",
+    "ERROR",
+    "register",
+    "registered",
+    "join",
+    "presence",
+    "hs",
+    "msg",
+    "error",
+    "hs_offer",
+    "msg_blob",
+    "member",
 ]
 
 REGISTER = "register"
@@ -61,6 +75,7 @@ def _b64d(s: str) -> bytes:
 
 # -- transport (de)serialization -------------------------------------------
 
+
 def encode(message: dict) -> bytes:
     """Serialize a message dict to a compact JSON payload."""
     return json.dumps(message, separators=(",", ":")).encode("utf-8")
@@ -79,9 +94,9 @@ def decode(payload: bytes) -> dict:
 
 # -- typed builders --------------------------------------------------------
 
+
 def register(id_pub: bytes, fingerprint: str, name: str) -> dict:
-    return {"type": REGISTER, "id_pub": _b64e(id_pub),
-            "fingerprint": fingerprint, "name": name}
+    return {"type": REGISTER, "id_pub": _b64e(id_pub), "fingerprint": fingerprint, "name": name}
 
 
 def registered(fingerprint: str) -> dict:
@@ -108,7 +123,11 @@ def hs(room: str, from_fp: str, to_fp: str, name: str, offer: dict) -> dict:
     raw-bytes ``id_pub``, ``eph_pub`` and ``sig``.
     """
     return {
-        "type": HS, "room": room, "from_fp": from_fp, "to_fp": to_fp, "name": name,
+        "type": HS,
+        "room": room,
+        "from_fp": from_fp,
+        "to_fp": to_fp,
+        "name": name,
         "id_pub": _b64e(offer["id_pub"]),
         "eph_pub": _b64e(offer["eph_pub"]),
         "sig": _b64e(offer["sig"]),
@@ -116,8 +135,14 @@ def hs(room: str, from_fp: str, to_fp: str, name: str, offer: dict) -> dict:
 
 
 def msg(room: str, from_fp: str, to_fp: str, seq: int, blob: bytes) -> dict:
-    return {"type": MSG, "room": room, "from_fp": from_fp, "to_fp": to_fp,
-            "seq": seq, "blob": _b64e(blob)}
+    return {
+        "type": MSG,
+        "room": room,
+        "from_fp": from_fp,
+        "to_fp": to_fp,
+        "seq": seq,
+        "blob": _b64e(blob),
+    }
 
 
 def error(reason: str) -> dict:
@@ -125,6 +150,7 @@ def error(reason: str) -> dict:
 
 
 # -- typed accessors for byte fields ---------------------------------------
+
 
 def hs_offer(message: dict) -> dict:
     """Extract the raw-bytes handshake offer from an ``HS`` message."""

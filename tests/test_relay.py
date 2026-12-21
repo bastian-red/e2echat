@@ -17,7 +17,10 @@ def _run(coro):
 def test_two_clients_exchange_encrypted_message_relay_sees_no_plaintext():
     async def go():
         seen = []
-        observer = lambda direction, fp, m: seen.append(dict(m))
+
+        def observer(direction, fp, m):
+            return seen.append(dict(m))
+
         async with LoopbackRelay(observer=observer) as relay:
             alice = make_client(relay, "alice", "lab")
             bob = make_client(relay, "bob", "lab")
@@ -82,8 +85,7 @@ def test_register_required_before_routing():
         async with LoopbackRelay() as relay:
             reader, writer = await asyncio.open_connection(relay.host, relay.port)
             # Skip REGISTER; try to route straight away.
-            await write_frame(writer, envelope.encode(
-                envelope.msg("lab", "x", "y", 0, b"blob")))
+            await write_frame(writer, envelope.encode(envelope.msg("lab", "x", "y", 0, b"blob")))
             resp = envelope.decode(await read_frame(reader))
             writer.close()
             assert resp["type"] == envelope.ERROR

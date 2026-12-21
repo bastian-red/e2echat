@@ -22,6 +22,6 @@ def test_eavesdrop_leaks_no_plaintext_but_shows_metadata():
     verdict = eavesdrop.analyze(result)
     assert verdict["plaintext_leaked"] == []
     md = verdict["metadata_visible"]
-    assert md["msg_frames"] >= 2          # ciphertext frames were routed
-    assert "alice" in md["names"]         # but metadata is exposed
+    assert md["msg_frames"] >= 2  # ciphertext frames were routed
+    assert "alice" in md["names"]  # but metadata is exposed
     assert "lab" in md["rooms"]

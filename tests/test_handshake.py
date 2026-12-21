@@ -74,8 +74,7 @@ def test_low_order_peer_key_rejected():
     zero_pub = b"\x00" * 32
     sig = attacker.sign(transcript(attacker.public_bytes, zero_pub, ROOM))
     with pytest.raises(HandshakeError):
-        derive(victim, generate_ephemeral(), ROOM,
-               attacker.public_bytes, zero_pub, sig)
+        derive(victim, generate_ephemeral(), ROOM, attacker.public_bytes, zero_pub, sig)
 
 
 def test_room_mismatch_breaks_signature():

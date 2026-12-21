@@ -24,10 +24,12 @@ import asyncio
 import os
 from typing import Optional
 
+from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey
+
+from client.console import Console
 from crypto import identity
 from crypto.handshake import HandshakeError, derive, generate_ephemeral, make_offer
 from crypto.session import InvalidTag, ReplayError, Session
-from client.console import Console
 from protocol import envelope
 from protocol.framing import read_frame, write_frame
 
@@ -43,9 +45,15 @@ def default_identity_path() -> str:
 class ChatClient:
     """A single connected chat participant."""
 
-    def __init__(self, ident: identity.Identity, name: str, room: str,
-                 host: str = "127.0.0.1", port: int = 8765,
-                 console: Optional[Console] = None):
+    def __init__(
+        self,
+        ident: identity.Identity,
+        name: str,
+        room: str,
+        host: str = "127.0.0.1",
+        port: int = 8765,
+        console: Optional[Console] = None,
+    ):
         self.ident = ident
         self.name = name
         self.room = room
@@ -58,19 +66,17 @@ class ChatClient:
         self._writer: Optional[asyncio.StreamWriter] = None
         self._registered = asyncio.Event()
 
-        self.sessions: dict[str, Session] = {}          # peer_fp -> Session
-        self._pending_eph: dict[str, object] = {}       # peer_fp -> X25519 private
-        self.peers: dict[str, dict] = {}                # peer_fp -> {name, id_pub}
+        self.sessions: dict[str, Session] = {}  # peer_fp -> Session
+        self._pending_eph: dict[str, X25519PrivateKey] = {}  # peer_fp -> ephemeral key
+        self.peers: dict[str, dict] = {}  # peer_fp -> {name, id_pub}
         self._closing = False
 
     # -- connection ---------------------------------------------------------
 
     async def connect(self) -> None:
         """Open the relay connection, register the identity, and join the room."""
-        self._reader, self._writer = await asyncio.open_connection(
-            self.host, self.port)
-        await self._send(envelope.register(
-            self.ident.public_bytes, self.fingerprint, self.name))
+        self._reader, self._writer = await asyncio.open_connection(self.host, self.port)
+        await self._send(envelope.register(self.ident.public_bytes, self.fingerprint, self.name))
         await self._send(envelope.join(self.room))
 
     async def close(self) -> None:
@@ -108,8 +114,7 @@ class ChatClient:
         mtype = message.get("type")
         if mtype == envelope.REGISTERED:
             self._registered.set()
-            self.console.system(
-                f"registered as {self.name} [{self.fingerprint}]")
+            self.console.system(f"registered as {self.name} [{self.fingerprint}]")
         elif mtype == envelope.PRESENCE:
             await self._on_presence(message)
         elif mtype == envelope.HS:
@@ -158,8 +163,7 @@ class ChatClient:
         eph = generate_ephemeral()
         self._pending_eph[peer_fp] = eph
         offer = make_offer(self.ident, eph, self.room)
-        await self._send(envelope.hs(
-            self.room, self.fingerprint, peer_fp, self.name, offer))
+        await self._send(envelope.hs(self.room, self.fingerprint, peer_fp, self.name, offer))
 
     async def _on_handshake(self, message: dict) -> None:
         peer_fp = message.get("from_fp")
@@ -174,7 +178,8 @@ class ChatClient:
         if identity.fingerprint(offer["id_pub"]) != peer_fp:
             self.console.warn(
                 f"handshake fingerprint mismatch from {peer_fp}; rejected "
-                f"(possible man-in-the-middle)")
+                f"(possible man-in-the-middle)"
+            )
             return
 
         await self._ensure_offer(peer_fp)  # make sure our half is out
@@ -185,8 +190,9 @@ class ChatClient:
         if eph is None:
             return
         try:
-            keys = derive(self.ident, eph, self.room,
-                          offer["id_pub"], offer["eph_pub"], offer["sig"])
+            keys = derive(
+                self.ident, eph, self.room, offer["id_pub"], offer["eph_pub"], offer["sig"]
+            )
         except HandshakeError as exc:
             self.console.error(f"handshake with {peer_fp} REJECTED: {exc}")
             return
@@ -195,15 +201,16 @@ class ChatClient:
         session = Session.from_handshake(self.room, self.fingerprint, peer_fp, keys)
         self.sessions[peer_fp] = session
         del self._pending_eph[peer_fp]  # drop ephemeral -> forward secrecy.
-        self.console.secure(
-            f"secure session with {name} [{peer_fp}]")
-        self.console.secure(
-            f"  verify safety number out-of-band: {session.safety_number}")
+        self.console.secure(f"secure session with {name} [{peer_fp}]")
+        self.console.secure(f"  verify safety number out-of-band: {session.safety_number}")
 
     # -- chat ---------------------------------------------------------------
 
     def _on_chat(self, message: dict) -> None:
         peer_fp = message.get("from_fp")
+        if not isinstance(peer_fp, str):
+            self.console.warn("message without a sender fingerprint; dropped")
+            return
         session = self.sessions.get(peer_fp)
         if session is None:
             self.console.warn(f"message from unestablished peer {peer_fp}; dropped")
@@ -221,8 +228,7 @@ class ChatClient:
             self.console.warn(f"replay from {name} dropped ({exc})")
             return
         except InvalidTag:
-            self.console.error(
-                f"INTEGRITY FAILURE: message from {name} was altered in transit")
+            self.console.error(f"INTEGRITY FAILURE: message from {name} was altered in transit")
             return
         self.console.message(name, plaintext.decode("utf-8", "replace"))
 
@@ -234,8 +240,7 @@ class ChatClient:
         data = text.encode("utf-8")
         for peer_fp, session in list(self.sessions.items()):
             seq, blob = session.encrypt(data)
-            await self._send(envelope.msg(
-                self.room, self.fingerprint, peer_fp, seq, blob))
+            await self._send(envelope.msg(self.room, self.fingerprint, peer_fp, seq, blob))
 
     # -- commands + input loop ---------------------------------------------
 
@@ -249,8 +254,7 @@ class ChatClient:
 
     async def input_loop(self) -> None:
         """Read user lines; plain text is sent, ``/commands`` are handled locally."""
-        self.console.info(
-            "commands: /peers  /safety  /quit   (anything else is sent to the room)")
+        self.console.info("commands: /peers  /safety  /quit   (anything else is sent to the room)")
         while not self._closing:
             line = await self.console.readline()
             if line is None:
@@ -277,8 +281,7 @@ class ChatClient:
         await self.connect()
         recv = asyncio.create_task(self.receive_loop())
         inp = asyncio.create_task(self.input_loop())
-        done, pending = await asyncio.wait(
-            {recv, inp}, return_when=asyncio.FIRST_COMPLETED)
+        done, pending = await asyncio.wait({recv, inp}, return_when=asyncio.FIRST_COMPLETED)
         await self.close()
         for task in pending:
             task.cancel()

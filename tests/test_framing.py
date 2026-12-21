@@ -42,7 +42,7 @@ def test_partial_segments_reassemble():
         data = bytes(w.buf)
         r = asyncio.StreamReader()
         for i in range(0, len(data), 3):  # dribble in tiny TCP-like segments
-            r.feed_data(data[i:i + 3])
+            r.feed_data(data[i : i + 3])
         r.feed_eof()
         return await read_frame(r)
 
