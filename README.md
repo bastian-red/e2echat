@@ -75,6 +75,8 @@ alice: hello bob
 bob: hi alice
 ```
 
+![Alice's side of a session: the handshake, the safety number both sides compare, and a decrypted message from Bob](assets/chat.svg)
+
 In-chat commands: `/peers` (list peers and their safety numbers), `/quit`.
 
 Your long-term identity key is created on first run at `~/.e2echat/identity.key`
